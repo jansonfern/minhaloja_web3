@@ -1,0 +1,257 @@
+# Documentação OpenAPI - API de Loja Rails
+
+openapi: 3.0.3
+info:
+  title: API de Loja Rails
+  description: |
+    API RESTful para gerenciamento de produtos, pedidos e consulta de CEP.
+    
+    ## Integração com API Externa
+    Esta API inclui integração com a API ViaCEP para consulta de endereços por CEP,
+    com implementação de timeout, retry com backoff exponencial e fallback amigável.
+  version: 1.0.0
+  contact:
+    name: Suporte API
+    email: suporte@loja.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Servidor de desenvolvimento
+
+paths:
+  /ceps/{cep}:
+    get:
+      summary: Consultar endereço por CEP
+      description: |
+        Consulta informações de endereço utilizando a API ViaCEP.
+        
+        **Características da integração:**
+        - Timeout de 5 segundos
+        - Retry com backoff exponencial (máximo 3 tentativas)
+        - Fallback amigável em caso de falha
+        - Validação de formato do CEP
+      
+      tags:
+        - CEP
+      
+      parameters:
+        - name: cep
+          in: path
+          required: true
+          description: CEP no formato XXXXXXXX (8 dígitos numéricos)
+          schema:
+            type: string
+            pattern: '^\d{8}$'
+            example: '01310100'
+      
+      responses:
+        '200':
+          description: Endereço encontrado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      cep:
+                        type: string
+                        description: CEP formatado
+                        example: '01310-100'
+                      logradouro:
+                        type: string
+                        description: Nome da rua/avenida
+                        example: 'Avenida Paulista'
+                      complemento:
+                        type: string
+                        description: Complemento do endereço
+                        example: 'de 612 a 1510 - lado par'
+                      bairro:
+                        type: string
+                        description: Bairro
+                        example: 'Bela Vista'
+                      cidade:
+                        type: string
+                        description: Cidade
+                        example: 'São Paulo'
+                      uf:
+                        type: string
+                        description: Unidade Federativa (estado)
+                        example: 'SP'
+                      ibge:
+                        type: string
+                        description: Código IBGE do município
+                        example: '3550308'
+                      ddd:
+                        type: string
+                        description: Código DDD
+                        example: '11'
+                      siafi:
+                        type: string
+                        description: Código SIAFI
+                        example: '7107'
+                      fonte:
+                        type: string
+                        description: Fonte dos dados
+                        example: 'ViaCEP'
+                  warning:
+                    type: string
+                    description: Aviso quando dados estão em cache devido a falha
+                    example: 'Dados em cache devido a indisponibilidade do serviço'
+                    nullable: true
+              examples:
+                sucesso:
+                  value:
+                    status: success
+                    data:
+                      cep: '01310-100'
+                      logradouro: 'Avenida Paulista'
+                      complemento: 'de 612 a 1510 - lado par'
+                      bairro: 'Bela Vista'
+                      cidade: 'São Paulo'
+                      uf: 'SP'
+                      ibge: '3550308'
+                      ddd: '11'
+                      siafi: '7107'
+                      fonte: 'ViaCEP'
+                fallback:
+                  value:
+                    status: success
+                    data:
+                      cep: '00000-000'
+                      logradouro: 'Dados em cache - CEP 00000000'
+                      complemento: ''
+                      bairro: 'Centro'
+                      cidade: 'Cidade não disponível'
+                      uf: 'UF'
+                      ibge: '3550308'
+                      ddd: '11'
+                      siafi: '7107'
+                      fonte: 'ViaCEP'
+                    warning: 'Dados em cache devido a timeout na consulta'
+        
+        '400':
+          description: Formato de CEP inválido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: error
+                  message:
+                    type: string
+                    example: 'CEP inválido. Deve conter 8 dígitos numéricos.'
+        
+        '422':
+          description: CEP não encontrado ou erro de processamento
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: error
+                  message:
+                    type: string
+                    example: 'CEP não encontrado na base de dados dos Correios.'
+        
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: error
+                  message:
+                    type: string
+                    example: 'Erro interno ao processar consulta de CEP'
+      
+      x-codeSamples:
+        - lang: 'PowerShell'
+          source: |
+            # Consultar CEP
+            Invoke-RestMethod -Uri "http://localhost:3000/api/v1/ceps/01310100" -Method GET
+        - lang: 'cURL'
+          source: |
+            # Consultar CEP
+            curl -X GET "http://localhost:3000/api/v1/ceps/01310100" \
+              -H "Accept: application/json"
+        - lang: 'JavaScript'
+          source: |
+            // Consultar CEP
+            fetch('http://localhost:3000/api/v1/ceps/01310100')
+              .then(response => response.json())
+              .then(data => console.log(data));
+
+components:
+  schemas:
+    Endereco:
+      type: object
+      properties:
+        cep:
+          type: string
+          description: CEP formatado
+          example: '01310-100'
+        logradouro:
+          type: string
+          description: Nome da rua/avenida
+          example: 'Avenida Paulista'
+        complemento:
+          type: string
+          description: Complemento do endereço
+          example: 'de 612 a 1510 - lado par'
+        bairro:
+          type: string
+          description: Bairro
+          example: 'Bela Vista'
+        cidade:
+          type: string
+          description: Cidade
+          example: 'São Paulo'
+        uf:
+          type: string
+          description: Unidade Federativa (estado)
+          example: 'SP'
+        ibge:
+          type: string
+          description: Código IBGE do município
+          example: '3550308'
+        ddd:
+          type: string
+          description: Código DDD
+          example: '11'
+        siafi:
+          type: string
+          description: Código SIAFI
+          example: '7107'
+        fonte:
+          type: string
+          description: Fonte dos dados
+          example: 'ViaCEP'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+tags:
+  - name: CEP
+    description: Operações relacionadas à consulta de CEP com integração externa
+  - name: Produtos
+    description: Operações de gerenciamento de produtos
+  - name: Pedidos
+    description: Operações de gerenciamento de pedidos
