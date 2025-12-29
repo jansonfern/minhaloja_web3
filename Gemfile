@@ -28,7 +28,7 @@ gem "thruster", require: false
 # HTTP client for API integration
 # Faraday for making HTTP requests to external APIs
 gem "faraday", "~> 2.7"
-gem "faraday-retry", "~> 2.0"
+gem "faraday-retry", "~> 2.4"
 
 # OpenAPI/Swagger documentation
 gem "rswag-api", "~> 2.0"
